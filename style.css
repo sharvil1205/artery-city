@@ -453,3 +453,15 @@ kbd {
 .pw-url { display: block; margin-top: .6rem; font-size: .78rem; font-weight: 600; color: var(--plasma); overflow-wrap: anywhere; }
 .title-screen { position: fixed; }
 @media (max-width: 900px), (max-height: 560px) { .playwithus { display: none; } }
+
+/* Play with us: pinned to the right side, vertically centred, never needs scrolling */
+.playwithus { position: fixed; bottom: auto; top: 50%; transform: translateY(-50%); }
+.logo { font-size: min(clamp(3.6rem, 2rem + 9vw, 9.5rem), 19vh); }
+@media (max-height: 760px) {
+  .tagline { margin-top: .6rem; font-size: 1.15rem; }
+  .lede { font-size: .92rem; }
+  .credit { margin-top: 1rem; }
+  .playwithus { width: 210px; padding: .9rem; }
+  .playwithus h2 { font-size: 1.35rem; }
+  .playwithus img { width: 150px; height: 150px; }
+}
