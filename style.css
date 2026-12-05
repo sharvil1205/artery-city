@@ -218,7 +218,7 @@ kbd {
 
 /* Craving cards */
 #cards {
-  position: fixed; right: 1rem; top: 7.2rem; z-index: 12; width: 270px;
+  position: fixed; right: 1rem; top: 9.5rem; z-index: 12; width: 320px;
   display: flex; flex-direction: column; gap: .6rem; pointer-events: none;
 }
 .card {
@@ -348,4 +348,63 @@ kbd {
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; }
+}
+
+/* ---- v2: villain, helpline, world kitchen, awareness ---- */
+.hud-enemy { display: flex; align-items: center; gap: .55rem; min-width: 13rem; }
+.villain { width: 38px; height: 38px; flex: none; filter: drop-shadow(0 0 8px rgba(245, 197, 66, .5)); animation: wobble 2.4s ease-in-out infinite; }
+@keyframes wobble { 50% { transform: rotate(-6deg) scale(1.05); } }
+.enemy-info { display: grid; gap: 2px; flex: 1; }
+.enemy-name { font-size: .82rem; font-weight: 700; color: var(--plaque); }
+.meter.enemy i { background: var(--plaque); width: 100%; }
+#taunt {
+  flex-basis: 100%; margin: 0; font-size: .92rem; font-weight: 600; color: var(--plaque);
+  opacity: 0; transform: translateY(-4px); transition: opacity .3s, transform .3s; min-height: 0; height: 0;
+}
+#taunt.show { opacity: 1; transform: none; height: auto; }
+.btn-help { border-color: #fff; color: #fff; }
+.btn-help:hover { background: rgba(255, 255, 255, .1); border-color: #fff; }
+.effect.amb { background: rgba(255, 255, 255, .14); color: #fff; border-color: rgba(255, 255, 255, .5); }
+.effect.cosmo { background: rgba(245, 197, 66, .16); color: var(--plaque); border-color: rgba(245, 197, 66, .5); }
+.effect.danger { background: rgba(232, 35, 63, .25); color: #ff8a98; border-color: var(--artery); }
+
+.card.dish { background: #0f2f2e; border-color: rgba(143, 227, 214, .6); }
+.card.dish .ce { color: var(--hdl); }
+.card.dish .timer { background: var(--hdl); }
+.card.dish .btn { border-color: var(--hdl); color: var(--hdl); }
+.card.dish .btn:hover { background: var(--hdl); color: var(--marrow); }
+.card.eaten { animation: card-eat .35s ease-in forwards; }
+@keyframes card-eat { 40% { transform: scale(1.05); background: #1d5a55; } to { transform: scale(.6); opacity: 0; } }
+
+.mission .vessels { grid-column: 2 / 4; display: flex; align-items: center; gap: .35rem; font-size: .8rem; color: var(--plasma-dim); }
+.vdot { width: 9px; height: 9px; border-radius: 50%; display: inline-block; }
+.vdot.a { background: var(--artery); } .vdot.v { background: #6c7cff; margin-left: .5rem; }
+.aware-line { color: var(--hdl); font-size: .9rem; margin: .2rem 0 0; }
+
+.aware { border: 1.5px solid rgba(143, 227, 214, .45); background: rgba(143, 227, 214, .07); border-radius: var(--r-m); padding: .9rem 1rem; margin-top: .4rem; }
+.aware h3 { color: var(--hdl); }
+.aware p { margin: .4rem 0 .7rem; }
+.kit { margin-top: 1.2rem; border: 1.5px solid rgba(143, 227, 214, .35); border-radius: var(--r-m); padding: 1rem 1.1rem; background: rgba(143, 227, 214, .05); }
+.kit h3 { color: var(--hdl); }
+.sos { font-size: 1.02rem; }
+.sos b { color: #fff; font-size: 1.15rem; }
+.sec { margin-top: 1rem; }
+.facts li.locked { color: var(--plasma-dim); font-style: italic; }
+.dot.dish { background: #0f2f2e; border: 2px solid var(--hdl); }
+.dot.villain-dot { background: var(--plaque); border-radius: 40% 60% 50% 50%; }
+
+@media (max-width: 760px) {
+  .hud-enemy { min-width: 0; flex: 1 1 100%; order: 4; }
+  .villain { width: 28px; height: 28px; }
+  #taunt { font-size: .8rem; order: 6; }
+  .hud-actions .btn { padding: .35em .7em; font-size: .8rem; }
+}
+
+@media (max-width: 760px) {
+  .hud-mission { display: grid; grid-auto-flow: row; }
+  #hud-name { font-size: 1rem; }
+  #hud-goal { font-size: .78rem; }
+  #cards { bottom: 4.8rem; }
+  #effects .effect { font-size: .72rem; }
+  .hud-enemy .enemy-name { font-size: .75rem; }
 }

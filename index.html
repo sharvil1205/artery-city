@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Artery City</title>
-<meta name="description" content="Your bloodstream is a city. Keep the traffic flowing.">
+<meta name="description" content="Your heart is a city. Defeat Hypercholesterolemia and spread heart-disease awareness.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wdth,wght@12..96,75..100,300..800&display=swap" rel="stylesheet">
@@ -20,6 +20,13 @@
     <span id="hud-name">Morning commute</span>
     <span id="hud-goal" class="muted">Keep traffic moving</span>
   </div>
+  <div class="hud-enemy" title="The enemy: Hypercholesterolemia. Complete the mission to drive it back.">
+    <svg class="villain" viewBox="0 0 40 40" aria-hidden="true"><path d="M7 27c-4-9 3-19 13-19s17 7 13 16c3 3 1 9-5 9H12c-5 0-8-3-5-6z" fill="#f5c542"/><path d="M12 16l7 3.5M28 16l-7 3.5" stroke="#2a0a14" stroke-width="2.6" stroke-linecap="round"/><circle cx="16" cy="22" r="2.2" fill="#2a0a14"/><circle cx="24" cy="22" r="2.2" fill="#2a0a14"/><path d="M15 29q5-3.5 10 0" stroke="#2a0a14" stroke-width="2.2" fill="none" stroke-linecap="round"/></svg>
+    <div class="enemy-info">
+      <span class="enemy-name">Hypercholesterolemia</span>
+      <div class="meter enemy"><i id="hud-enemy-bar"></i></div>
+    </div>
+  </div>
   <div class="hud-meter" title="Congestion: how blocked your arteries are">
     <div class="meter-label"><span>Congestion</span><b id="hud-cong">0%</b></div>
     <div class="meter"><i id="hud-cong-bar"></i></div>
@@ -30,10 +37,12 @@
   <div class="hud-stat" id="hud-ins-wrap"><span class="muted">Insurance</span><b id="hud-ins">None</b></div>
   <div class="hud-actions">
     <button id="btn-referral" class="btn btn-teal">Get a referral <kbd>R</kbd></button>
+    <button id="btn-helpline" class="btn btn-help">Insurance helpline <kbd>H</kbd></button>
     <button id="btn-pause" class="btn btn-ghost" aria-label="Pause">Pause</button>
     <button class="btn btn-ghost btn-mute" aria-label="Toggle sound">Sound on</button>
   </div>
   <div id="effects"></div>
+  <p id="taunt" aria-live="polite"></p>
 </header>
 
 <div id="cards" aria-live="polite"></div>
@@ -49,11 +58,11 @@
 <section class="screen title-screen" id="s-title">
   <div class="title-wrap">
     <h1 class="logo"><span>Artery</span><span>City</span></h1>
-    <p class="tagline">Your bloodstream is a city. Hypercholesterolemia is rush hour that never ends.</p>
-    <p class="lede">Fatty LDL cars park in your arteries and jam the roads. Dispatch HDL tow trucks, cancel the cravings, call in specialists, and keep the heart of the city beating.</p>
+    <p class="tagline">Your heart is a city. Hypercholesterolemia is the enemy that jams its roads.</p>
+    <p class="lede">Heart disease is the world’s leading cause of death, and high cholesterol usually has no symptoms. Your mission: keep the heart’s arteries flowing, beat the villain, and walk away knowing how to protect a real heart.</p>
     <div class="row">
       <button class="btn btn-primary btn-lg" data-go="setup">Play</button>
-      <button class="btn btn-ghost" data-open="m-words">How the six words play</button>
+      <button class="btn btn-ghost" data-open="m-words">How the seven words play</button>
       <button class="btn btn-ghost btn-mute">Sound on</button>
     </div>
     <p class="credit">Team #3, The boyzz</p>
@@ -89,6 +98,7 @@
       <div>
         <h2>Mission board</h2>
         <p class="muted" id="board-profile"></p>
+        <p class="aware-line" id="board-aware"></p>
       </div>
       <div class="purse"><span class="muted">Your coins</span><b id="board-coins">120</b></div>
     </div>
@@ -96,7 +106,7 @@
       <ol class="missions" id="missions"></ol>
       <div class="insurance">
         <h3>Insurance for this mission</h3>
-        <p class="muted small">If the city has a cardiac event, the hospital bill is 150 coins. Insurance pays part or all of it.</p>
+        <p class="muted small">Your plan is your helpline: call it mid-mission and an ambulance clears the three worst jams. If the heart has a cardiac event, the bill is 150 coins and insurance pays part or all of it.</p>
         <div id="plans" class="plans" role="radiogroup" aria-label="Insurance plan"></div>
         <button class="btn btn-primary btn-lg full" id="btn-launch">Start mission</button>
         <div class="row">
@@ -116,6 +126,11 @@
     <div class="stars" id="res-stars" aria-label="Stars"></div>
     <dl class="ledger" id="res-stats"></dl>
     <dl class="ledger money" id="res-money"></dl>
+    <div class="aware" id="res-aware" hidden>
+      <h3 id="res-aware-h">Awareness fact unlocked</h3>
+      <p id="res-fact"></p>
+      <button type="button" class="btn btn-teal share-btn">Copy awareness message</button>
+    </div>
     <div class="row end">
       <button class="btn btn-ghost" id="btn-report2" data-go="report">Your real heart</button>
       <button class="btn btn-ghost" id="btn-retry">Retry</button>
@@ -151,15 +166,16 @@
 <!-- Word map modal -->
 <div class="modal" id="m-words" hidden role="dialog" aria-modal="true" aria-labelledby="words-h">
   <div class="panel wide">
-    <h2 id="words-h">How the six words play</h2>
+    <h2 id="words-h">How the seven words play</h2>
     <table class="wordmap">
       <tbody>
-        <tr><th>Hypercholesterolemia</th><td>Your real cholesterol numbers build the city. High LDL means more fat cars and an already-jammed start. LDL of 190 or more flags possible familial hypercholesterolemia.</td></tr>
-        <tr><th>Congestion</th><td>The core mechanic. Plaque narrows the roads, traffic visibly bunches up, the heart rate climbs, and at 100% the city has a cardiac event.</td></tr>
-        <tr><th>Mission</th><td>Four missions with real goals: survive rush hour, clear a number of jams, outlast a holiday feast.</td></tr>
+        <tr><th>Hypercholesterolemia</th><td>The villain. It taunts you, telegraphs plaque attacks on your arteries, and its strength bar drops as you complete the mission. Your real cholesterol numbers decide how strong it starts; LDL of 190 or more flags possible familial hypercholesterolemia.</td></tr>
+        <tr><th>Congestion</th><td>The core mechanic. Plaque narrows the arteries, traffic visibly bunches up, the heart rate climbs, and at 100% the heart has a cardiac event.</td></tr>
+        <tr><th>Mission</th><td>Four missions on a growing network of arteries and veins. Each one completed unlocks a real heart-awareness fact you can copy and share.</td></tr>
         <tr><th>Cancel</th><td>Craving cards keep arriving. Cancel them before the timer runs out or they flood the bloodstream with LDL.</td></tr>
-        <tr><th>Referral</th><td>Once per mission, refer to a cardiologist, trainer or dietitian for a power-up. Referrals take a moment to be accepted.</td></tr>
-        <tr><th>Insurance</th><td>Buy a plan before each mission. A cardiac event costs 150 coins; Basic covers half, Gold covers all of it and includes one emergency stent.</td></tr>
+        <tr><th>Referral</th><td>Once per mission, refer to a cardiologist, exercise physiologist or dietitian for a power-up. Referrals take a moment to be accepted.</td></tr>
+        <tr><th>Insurance</th><td>Your plan is your helpline. Call it and an ambulance leaves the hospital to clear the three worst jams. It also pays the 150-coin hospital bill, and Gold includes an emergency stent.</td></tr>
+        <tr><th>Cosmopolitanism</th><td>World-kitchen cards bring heart-healthy dishes from eight cuisines. Add them to your plate to dissolve plaque; eat from three different cuisines and a Cosmopolitan diet bonus widens every road.</td></tr>
       </tbody>
     </table>
     <div class="row end"><button class="btn btn-primary" data-close>Close</button></div>
@@ -173,7 +189,9 @@
     <ul class="tut">
       <li><i class="dot plaque"></i><span><b>Tap the yellow plaque</b> to send an HDL tow truck from the heart. Bigger blobs block more traffic.</span></li>
       <li><i class="dot craving"></i><span><b>Cancel cravings</b> before their timer runs out, or LDL floods in. Press Space to cancel the oldest one.</span></li>
-      <li><i class="dot hdl"></i><span><b>Get a referral</b> when things get tight. Press R.</span></li>
+      <li><i class="dot dish"></i><span><b>Add world dishes to your plate.</b> Three cuisines trigger a Cosmopolitan diet bonus. Press A.</span></li>
+      <li><i class="dot hdl"></i><span><b>Get a referral</b> (R) or <b>call your insurance helpline</b> (H) when things get tight.</span></li>
+      <li><i class="dot villain-dot"></i><span><b>Watch for Hypercholesterolemia’s plaque attacks</b>, marked with a flashing ring.</span></li>
       <li><i class="dot artery"></i><span><b>Watch congestion.</b> At 100% the heart can't cope.</span></li>
     </ul>
     <div class="row end"><button class="btn btn-primary" data-close id="btn-tut-go">Start the clock</button></div>
