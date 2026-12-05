@@ -1,0 +1,7 @@
+{
+  "name": "Artery City",
+  "image": "mcr.microsoft.com/devcontainers/javascript-node:22",
+  "forwardPorts": [5173],
+  "portsAttributes": { "5173": { "label": "Artery City", "onAutoForward": "openPreview" } },
+  "postAttachCommand": "npm run dev"
+}

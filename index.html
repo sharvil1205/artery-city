@@ -1,0 +1,185 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Artery City</title>
+<meta name="description" content="Your bloodstream is a city. Keep the traffic flowing.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wdth,wght@12..96,75..100,300..800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<canvas id="city" aria-label="Artery City map: roads are arteries, yellow blobs are plaque jams"></canvas>
+<div id="alarm" aria-hidden="true"></div>
+
+<!-- In-game HUD -->
+<header id="hud" hidden>
+  <div class="hud-mission">
+    <span id="hud-name">Morning commute</span>
+    <span id="hud-goal" class="muted">Keep traffic moving</span>
+  </div>
+  <div class="hud-meter" title="Congestion: how blocked your arteries are">
+    <div class="meter-label"><span>Congestion</span><b id="hud-cong">0%</b></div>
+    <div class="meter"><i id="hud-cong-bar"></i></div>
+  </div>
+  <div class="hud-stat"><span class="muted">Time</span><b id="hud-time">0:40</b></div>
+  <div class="hud-stat"><span class="muted">Heart rate</span><b id="hud-bpm">62</b></div>
+  <div class="hud-stat"><span class="muted">Coins</span><b id="hud-coins">0</b></div>
+  <div class="hud-stat" id="hud-ins-wrap"><span class="muted">Insurance</span><b id="hud-ins">None</b></div>
+  <div class="hud-actions">
+    <button id="btn-referral" class="btn btn-teal">Get a referral <kbd>R</kbd></button>
+    <button id="btn-pause" class="btn btn-ghost" aria-label="Pause">Pause</button>
+    <button class="btn btn-ghost btn-mute" aria-label="Toggle sound">Sound on</button>
+  </div>
+  <div id="effects"></div>
+</header>
+
+<div id="cards" aria-live="polite"></div>
+
+<aside id="words" aria-label="Competition words used in play">
+  <span class="words-title">Words in play</span>
+  <div id="word-chips"></div>
+</aside>
+
+<div id="toast" role="status" aria-live="polite"></div>
+
+<!-- Title -->
+<section class="screen title-screen" id="s-title">
+  <div class="title-wrap">
+    <h1 class="logo"><span>Artery</span><span>City</span></h1>
+    <p class="tagline">Your bloodstream is a city. Hypercholesterolemia is rush hour that never ends.</p>
+    <p class="lede">Fatty LDL cars park in your arteries and jam the roads. Dispatch HDL tow trucks, cancel the cravings, call in specialists, and keep the heart of the city beating.</p>
+    <div class="row">
+      <button class="btn btn-primary btn-lg" data-go="setup">Play</button>
+      <button class="btn btn-ghost" data-open="m-words">How the six words play</button>
+      <button class="btn btn-ghost btn-mute">Sound on</button>
+    </div>
+    <p class="credit">Team #3, The boyzz</p>
+  </div>
+</section>
+
+<!-- Setup: cholesterol -->
+<section class="screen" id="s-setup" hidden>
+  <div class="panel wide">
+    <h2>Whose arteries are we driving through?</h2>
+    <p class="muted">Cholesterol numbers decide how your city plays. LDL sets how many fat cars flood in; HDL sets how many tow trucks you get. Pick a resident or enter real numbers from a blood test.</p>
+    <div class="presets" id="presets"></div>
+    <form id="custom" class="custom" autocomplete="off">
+      <h3>Or use your own numbers <span class="muted small">(mg/dL)</span></h3>
+      <div class="fields">
+        <label>Total cholesterol<input type="number" name="total" min="80" max="500" step="1" value="200" required></label>
+        <label>LDL ("bad")<input type="number" name="ldl" min="30" max="400" step="1" value="130" required></label>
+        <label>HDL ("good")<input type="number" name="hdl" min="15" max="120" step="1" value="45" required></label>
+      </div>
+    </form>
+    <div class="diagnosis" id="diagnosis"></div>
+    <div class="row end">
+      <button class="btn btn-ghost" data-go="title">Back</button>
+      <button class="btn btn-primary" id="btn-setup-go">Enter the city</button>
+    </div>
+  </div>
+</section>
+
+<!-- Mission board + insurance -->
+<section class="screen" id="s-board" hidden>
+  <div class="board">
+    <div class="board-head">
+      <div>
+        <h2>Mission board</h2>
+        <p class="muted" id="board-profile"></p>
+      </div>
+      <div class="purse"><span class="muted">Your coins</span><b id="board-coins">120</b></div>
+    </div>
+    <div class="board-body">
+      <ol class="missions" id="missions"></ol>
+      <div class="insurance">
+        <h3>Insurance for this mission</h3>
+        <p class="muted small">If the city has a cardiac event, the hospital bill is 150 coins. Insurance pays part or all of it.</p>
+        <div id="plans" class="plans" role="radiogroup" aria-label="Insurance plan"></div>
+        <button class="btn btn-primary btn-lg full" id="btn-launch">Start mission</button>
+        <div class="row">
+          <button class="btn btn-ghost" data-go="setup">Change cholesterol</button>
+          <button class="btn btn-ghost" data-go="report">Your real heart</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- Result -->
+<section class="screen" id="s-result" hidden>
+  <div class="panel">
+    <h2 id="res-title">Mission complete</h2>
+    <p class="muted" id="res-sub"></p>
+    <div class="stars" id="res-stars" aria-label="Stars"></div>
+    <dl class="ledger" id="res-stats"></dl>
+    <dl class="ledger money" id="res-money"></dl>
+    <div class="row end">
+      <button class="btn btn-ghost" id="btn-report2" data-go="report">Your real heart</button>
+      <button class="btn btn-ghost" id="btn-retry">Retry</button>
+      <button class="btn btn-primary" id="btn-next">Mission board</button>
+    </div>
+  </div>
+</section>
+
+<!-- Report -->
+<section class="screen" id="s-report" hidden>
+  <div class="panel wide">
+    <h2>Your real heart</h2>
+    <p class="muted">What your numbers mean outside the game.</p>
+    <div id="report-body"></div>
+    <p class="disclaimer">Artery City is an educational game, not medical advice. Ranges follow common adult guidelines (mg/dL). Talk to a doctor about your own results.</p>
+    <div class="row end">
+      <button class="btn btn-ghost" data-go="setup">Change numbers</button>
+      <button class="btn btn-primary" data-go="board">Back to missions</button>
+    </div>
+  </div>
+</section>
+
+<!-- Referral modal -->
+<div class="modal" id="m-referral" hidden role="dialog" aria-modal="true" aria-labelledby="ref-h">
+  <div class="panel">
+    <h2 id="ref-h">Refer to a specialist</h2>
+    <p class="muted">One referral per mission. The city keeps moving while the referral is processed, so choose fast.</p>
+    <div class="specialists" id="specialists"></div>
+    <div class="row end"><button class="btn btn-ghost" data-close>Not now</button></div>
+  </div>
+</div>
+
+<!-- Word map modal -->
+<div class="modal" id="m-words" hidden role="dialog" aria-modal="true" aria-labelledby="words-h">
+  <div class="panel wide">
+    <h2 id="words-h">How the six words play</h2>
+    <table class="wordmap">
+      <tbody>
+        <tr><th>Hypercholesterolemia</th><td>Your real cholesterol numbers build the city. High LDL means more fat cars and an already-jammed start. LDL of 190 or more flags possible familial hypercholesterolemia.</td></tr>
+        <tr><th>Congestion</th><td>The core mechanic. Plaque narrows the roads, traffic visibly bunches up, the heart rate climbs, and at 100% the city has a cardiac event.</td></tr>
+        <tr><th>Mission</th><td>Four missions with real goals: survive rush hour, clear a number of jams, outlast a holiday feast.</td></tr>
+        <tr><th>Cancel</th><td>Craving cards keep arriving. Cancel them before the timer runs out or they flood the bloodstream with LDL.</td></tr>
+        <tr><th>Referral</th><td>Once per mission, refer to a cardiologist, trainer or dietitian for a power-up. Referrals take a moment to be accepted.</td></tr>
+        <tr><th>Insurance</th><td>Buy a plan before each mission. A cardiac event costs 150 coins; Basic covers half, Gold covers all of it and includes one emergency stent.</td></tr>
+      </tbody>
+    </table>
+    <div class="row end"><button class="btn btn-primary" data-close>Close</button></div>
+  </div>
+</div>
+
+<!-- Tutorial -->
+<div class="modal" id="m-tutorial" hidden role="dialog" aria-modal="true" aria-labelledby="tut-h">
+  <div class="panel">
+    <h2 id="tut-h">How to keep the city moving</h2>
+    <ul class="tut">
+      <li><i class="dot plaque"></i><span><b>Tap the yellow plaque</b> to send an HDL tow truck from the heart. Bigger blobs block more traffic.</span></li>
+      <li><i class="dot craving"></i><span><b>Cancel cravings</b> before their timer runs out, or LDL floods in. Press Space to cancel the oldest one.</span></li>
+      <li><i class="dot hdl"></i><span><b>Get a referral</b> when things get tight. Press R.</span></li>
+      <li><i class="dot artery"></i><span><b>Watch congestion.</b> At 100% the heart can't cope.</span></li>
+    </ul>
+    <div class="row end"><button class="btn btn-primary" data-close id="btn-tut-go">Start the clock</button></div>
+  </div>
+</div>
+
+<script src="game.js"></script>
+</body>
+</html>
