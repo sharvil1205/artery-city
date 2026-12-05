@@ -38,12 +38,15 @@
   <div class="hud-actions">
     <button id="btn-referral" class="btn btn-teal">Get a referral <kbd>R</kbd></button>
     <button id="btn-helpline" class="btn btn-help">Insurance helpline <kbd>H</kbd></button>
+    <button id="btn-scan" class="btn btn-mr" title="Magnetoresistance scan: reveals silent plaque and shows flow resistance">MR scan <kbd>M</kbd></button>
+    <button id="btn-workout" class="btn btn-work" title="Cardio and exercise slow down congestion">Workout <kbd>E</kbd></button>
     <button id="btn-pause" class="btn btn-ghost" aria-label="Pause">Pause</button>
     <button class="btn btn-ghost btn-mute" aria-label="Toggle sound">Sound on</button>
   </div>
   <div id="effects"></div>
   <p id="taunt" aria-live="polite"></p>
 </header>
+<div id="workout-menu" hidden role="menu" aria-label="Choose a workout"></div>
 
 <div id="cards" aria-live="polite"></div>
 
@@ -62,7 +65,7 @@
     <p class="lede">Heart disease is the world’s leading cause of death, and high cholesterol usually has no symptoms. Your mission: keep the heart’s arteries flowing, beat the villain, and walk away knowing how to protect a real heart.</p>
     <div class="row">
       <button class="btn btn-primary btn-lg" data-go="setup">Play</button>
-      <button class="btn btn-ghost" data-open="m-words">How the seven words play</button>
+      <button class="btn btn-ghost" data-open="m-words">How the words play</button>
       <button class="btn btn-ghost btn-mute">Sound on</button>
     </div>
     <p class="credit">Team #3, The boyzz</p>
@@ -166,7 +169,7 @@
 <!-- Word map modal -->
 <div class="modal" id="m-words" hidden role="dialog" aria-modal="true" aria-labelledby="words-h">
   <div class="panel wide">
-    <h2 id="words-h">How the seven words play</h2>
+    <h2 id="words-h">How the words play</h2>
     <table class="wordmap">
       <tbody>
         <tr><th>Hypercholesterolemia</th><td>The villain. It taunts you, telegraphs plaque attacks on your arteries, and its strength bar drops as you complete the mission. Your real cholesterol numbers decide how strong it starts; LDL of 190 or more flags possible familial hypercholesterolemia.</td></tr>
@@ -175,6 +178,8 @@
         <tr><th>Cancel</th><td>Craving cards keep arriving. Cancel them before the timer runs out or they flood the bloodstream with LDL.</td></tr>
         <tr><th>Referral</th><td>Once per mission, refer to a cardiologist, exercise physiologist or dietitian for a power-up. Referrals take a moment to be accepted.</td></tr>
         <tr><th>Insurance</th><td>Your plan is your helpline. Call it and an ambulance leaves the hospital to clear the three worst jams. It also pays the 150-coin hospital bill, and Gold includes an emergency stent.</td></tr>
+        <tr><th>Magnetoresistance</th><td>Some plaque is silent, just like real high cholesterol. Your MR scanner uses a magnetoresistive sensor sweep to reveal it and read out each artery’s flow resistance; halving an artery’s width raises resistance about 16 times.</td></tr>
+        <tr><th>Polyploidy</th><td>The villain’s plaque copies its chromosome sets: 2n, then 4n, then 8n, growing each time, and at 8n it splits into a new jam. Clear it early. (Polyploidy is real: many human heart-muscle and liver cells carry extra chromosome sets.)</td></tr>
         <tr><th>Cosmopolitanism</th><td>World-kitchen cards bring heart-healthy dishes from eight cuisines. Add them to your plate to dissolve plaque; eat from three different cuisines and a Cosmopolitan diet bonus widens every road.</td></tr>
       </tbody>
     </table>
@@ -191,6 +196,9 @@
       <li><i class="dot craving"></i><span><b>Cancel cravings</b> before their timer runs out, or LDL floods in. Press Space to cancel the oldest one.</span></li>
       <li><i class="dot dish"></i><span><b>Add world dishes to your plate.</b> Three cuisines trigger a Cosmopolitan diet bonus. Press A.</span></li>
       <li><i class="dot hdl"></i><span><b>Get a referral</b> (R) or <b>call your insurance helpline</b> (H) when things get tight.</span></li>
+      <li><i class="dot mr"></i><span><b>Faint plaque is silent.</b> Press M to run an MR scan and reveal it.</span></li>
+      <li><i class="dot poly"></i><span><b>Clear polyploid plaque early</b>: it doubles 2n, 4n, 8n, then splits.</span></li>
+      <li><i class="dot work"></i><span><b>Do a workout</b> (E) any time: cardio and exercise slow congestion down.</span></li>
       <li><i class="dot villain-dot"></i><span><b>Watch for Hypercholesterolemia’s plaque attacks</b>, marked with a flashing ring.</span></li>
       <li><i class="dot artery"></i><span><b>Watch congestion.</b> At 100% the heart can't cope.</span></li>
     </ul>

@@ -408,3 +408,33 @@ kbd {
   #effects .effect { font-size: .72rem; }
   .hud-enemy .enemy-name { font-size: .75rem; }
 }
+
+/* ---- v3: MR scanner, polyploidy, workouts ---- */
+.btn-mr { border-color: #c9b8ff; color: #c9b8ff; }
+.btn-mr:hover { background: rgba(201, 184, 255, .12); border-color: #c9b8ff; }
+.btn-work { border-color: var(--plaque); color: var(--plaque); }
+.btn-work:hover { background: rgba(245, 197, 66, .12); border-color: var(--plaque); }
+.btn-mr:disabled, .btn-work:disabled { opacity: .5; }
+.effect.silent { background: rgba(201, 184, 255, .14); color: #c9b8ff; border-color: rgba(201, 184, 255, .45); }
+.effect.work { background: rgba(245, 197, 66, .16); color: var(--plaque); border-color: rgba(245, 197, 66, .5); }
+#workout-menu {
+  position: fixed; z-index: 25; top: 6.2rem; right: 1rem; width: 300px;
+  display: grid; gap: .4rem; padding: .6rem;
+  background: rgba(42, 10, 20, .97); border: 1.5px solid rgba(245, 197, 66, .5); border-radius: var(--r-m);
+  box-shadow: 0 20px 50px rgba(0, 0, 0, .5);
+}
+.wk {
+  display: grid; grid-template-columns: auto 1fr; gap: 0 .7rem; align-items: center; text-align: left;
+  font: inherit; color: inherit; cursor: pointer; background: transparent;
+  border: 1.5px solid var(--line); border-radius: var(--r-s); padding: .5rem .7rem;
+}
+.wk:hover, .wk:focus-visible { border-color: var(--plaque); outline: none; }
+.wk .em { font-size: 1.5rem; grid-row: span 2; }
+.wk .wn { font-weight: 700; }
+.wk .wd { font-size: .82rem; color: var(--plasma-dim); }
+.dot.mr { background: transparent; border: 2px solid #c9b8ff; box-shadow: 0 0 10px #c9b8ff; }
+.dot.poly { background: var(--plaque); outline: 2px solid #c9b8ff; outline-offset: 2px; }
+.dot.work { background: var(--plaque); border-radius: 4px; }
+@media (max-width: 760px) {
+  #workout-menu { left: .6rem; right: .6rem; width: auto; top: auto; bottom: 5rem; }
+}

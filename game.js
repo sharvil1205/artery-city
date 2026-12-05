@@ -22,7 +22,7 @@ try { Object.assign(save, JSON.parse(localStorage.getItem(SAVE_KEY) || '{}')); }
 const persist = () => { try { localStorage.setItem(SAVE_KEY, JSON.stringify(save)); } catch (_) { /* private mode */ } };
 
 /* ---------------- Content ---------------- */
-const WORDS = ['Hypercholesterolemia', 'Congestion', 'Mission', 'Cancel', 'Referral', 'Insurance', 'Cosmopolitanism'];
+const WORDS = ['Hypercholesterolemia', 'Congestion', 'Mission', 'Cancel', 'Referral', 'Insurance', 'Cosmopolitanism', 'Magnetoresistance', 'Polyploidy'];
 
 const PRESETS = [
   { id: 'maya', who: 'Maya, 28', bio: 'Marathon runner, oat-milk loyalist', total: 168, ldl: 85, hdl: 68, diff: 'easy', label: 'Easy city' },
@@ -31,21 +31,22 @@ const PRESETS = [
 ];
 
 /* Vessel network grows with each level: more arteries and veins to defend. */
+/* Each level the heart gets bigger and gains rings of roads. */
 const LEVELS = [
-  { outer: 10, inner: 5, cross: false },
-  { outer: 12, inner: 6, cross: false },
-  { outer: 14, inner: 7, cross: true },
-  { outer: 16, inner: 8, cross: true },
+  { rings: [5, 10], cross: false, size: 0.8 },
+  { rings: [6, 13], cross: true, size: 0.88 },
+  { rings: [7, 11, 16], cross: true, size: 0.95 },
+  { rings: [8, 14, 20], cross: true, size: 1.02 },
 ];
 
 const MISSIONS = [
-  { name: 'Morning commute', brief: 'Hold off Hypercholesterolemia for 40 seconds without hitting 100% congestion.', time: 40, type: 'survive', ldl: 0.85, cardEvery: 7.5, strikeEvery: 16, reward: 60,
+  { name: 'Morning commute', brief: 'Hold off Hypercholesterolemia for 40 seconds without hitting 100% congestion.', time: 40, type: 'survive', ldl: 0.85, cardEvery: 7.5, strikeEvery: 16, reward: 60, silent: 0.25, polyEvery: 20, polyStep: 7, seedExtra: 0,
     fact: 'High cholesterol usually has no symptoms. A simple blood test (a lipid profile) is the only way to know your numbers.' },
-  { name: 'Clean-up crew', brief: 'Clear 12 plaque jams before the 50-second clock runs out.', time: 50, type: 'clear', goal: 12, ldl: 1.0, cardEvery: 6.5, strikeEvery: 14, reward: 80,
+  { name: 'Clean-up crew', brief: 'Clear 12 plaque jams before the 50-second clock runs out.', time: 50, type: 'clear', goal: 12, ldl: 1.0, cardEvery: 6.5, strikeEvery: 14, reward: 80, silent: 0.35, polyEvery: 17, polyStep: 6.5, seedExtra: 1,
     fact: 'LDL cholesterol builds plaque inside artery walls. HDL carries cholesterol back to the liver to be removed.' },
-  { name: 'Holiday feast', brief: 'Cravings arrive twice as fast. Survive 60 seconds of temptation.', time: 60, type: 'survive', ldl: 1.1, cardEvery: 3.6, strikeEvery: 12, reward: 110,
+  { name: 'Holiday feast', brief: 'Cravings arrive twice as fast. Survive 60 seconds of temptation.', time: 60, type: 'survive', ldl: 1.15, cardEvery: 3.6, strikeEvery: 12, reward: 110, silent: 0.45, polyEvery: 14, polyStep: 6, seedExtra: 3,
     fact: 'Heart attack warning signs: chest pain or pressure, pain spreading to the arm, jaw or back, breathlessness, cold sweat and nausea. Call for help immediately.' },
-  { name: 'Rush hour forever', brief: 'The biggest network yet. Survive 75 seconds and clear 22 jams.', time: 75, type: 'both', goal: 22, ldl: 1.3, cardEvery: 4.6, strikeEvery: 10, reward: 160,
+  { name: 'Rush hour forever', brief: 'The biggest network yet. Survive 75 seconds and clear 22 jams.', time: 75, type: 'both', goal: 22, ldl: 1.35, cardEvery: 4.6, strikeEvery: 10, reward: 160, silent: 0.55, polyEvery: 11, polyStep: 5.5, seedExtra: 5,
     fact: 'Familial hypercholesterolemia is inherited. If a parent has it, each child has a 50% chance, so families should get tested together.' },
 ];
 
@@ -89,6 +90,15 @@ const SPECIALISTS = [
   { id: 'diet', em: '🥗', name: 'Dietitian', doc: 'Priya, RD', desc: 'Meal plan: no new cravings for 20 seconds, and existing ones vanish.', dur: 20, label: 'Meal plan' },
 ];
 
+/* Cardio and exercise: the player's own anti-congestion moves. */
+const WORKOUTS = [
+  { id: 'run', em: '🏃', name: 'Go for a run', desc: 'Cardio: plaque dissolves 3× faster', dur: 10 },
+  { id: 'cycle', em: '🚴', name: 'Cycle to work', desc: 'Tow trucks 1.6× faster, half as much LDL sticks', dur: 10 },
+  { id: 'swim', em: '🏊', name: 'Swim laps', desc: '40% less LDL enters the blood', dur: 10 },
+];
+const WORKOUT_COOLDOWN = 22;
+const SCAN_COOLDOWN = 12;
+
 const TAUNTS = [
   'I have no symptoms. You’ll never see me coming.',
   'Nobody checks their cholesterol. That’s my favourite part.',
@@ -97,6 +107,8 @@ const TAUNTS = [
   'Statins? How rude.',
   'I run in families. Did you check yours?',
   'Rush hour never ends when I’m in charge.',
+  'Try finding plaque you can’t see.',
+  'My plaque copies itself. 2n, 4n, 8n…',
 ];
 const HELPLINE_TIPS = [
   'Helpline tip: chest pain spreading to the arm or jaw? Call 112 straight away.',
@@ -154,19 +166,25 @@ function makeGraph(lv) {
     E.push(e); N[a].adj.push({ e, to: b }); N[b].adj.push({ e, to: a });
   };
   const pump = node({ nx: 0, ny: 0.02 });
-  const inner = [], outer = [];
-  for (let j = 0; j < L.inner; j++) inner.push(node(heartPt((2 * Math.PI * j) / L.inner, 0.5)));
-  for (let k = 0; k < L.outer; k++) outer.push(node(heartPt((2 * Math.PI * k) / L.outer, 1)));
-  const m = inner.length, n = outer.length;
-  inner.forEach((v, j) => edge(pump, v, 'artery', VESSEL_NAMES[j % VESSEL_NAMES.length]));
-  inner.forEach((v, j) => edge(v, inner[(j + 1) % m], 'vein'));
-  outer.forEach((v, k) => edge(v, outer[(k + 1) % n], 'artery'));
-  outer.forEach((v, k) => {
-    const j = Math.round((k * m) / n) % m;
-    edge(inner[j], v, k % 2 ? 'vein' : 'artery');
-    if (L.cross && k % 2 === 0) edge(inner[(j + m - 1) % m], v, 'artery');
+  // nested heart-shaped rings, innermost first
+  const scales = L.rings.length === 2 ? [0.5, 1] : [0.42, 0.72, 1];
+  const rings = L.rings.map((n, r) => {
+    const out = [];
+    for (let k = 0; k < n; k++) out.push(node(heartPt((2 * Math.PI * k) / n, scales[r])));
+    return out;
   });
-  return { N, E, hospital: outer[Math.floor(n / 2)] };
+  const last = rings.length - 1;
+  rings[0].forEach((v, j) => edge(pump, v, 'artery', VESSEL_NAMES[j % VESSEL_NAMES.length]));
+  rings.forEach((ring, r) => ring.forEach((v, k) => edge(v, ring[(k + 1) % ring.length], r === 0 ? 'vein' : 'artery')));
+  for (let r = 1; r <= last; r++) {
+    const A = rings[r - 1], B = rings[r];
+    B.forEach((v, k) => {
+      const j = Math.round((k * A.length) / B.length) % A.length;
+      edge(A[j], v, k % 2 ? 'vein' : 'artery');
+      if (L.cross && k % 2 === 0) edge(A[(j + A.length - 1) % A.length], v, r === last ? 'artery' : 'vein');
+    });
+  }
+  return { N, E, hospital: rings[last][Math.floor(rings[last].length / 2)] };
 }
 function vesselCounts(lv) {
   const g = makeGraph(lv);
@@ -213,7 +231,7 @@ function layout() {
   const top = narrow ? Math.max(70, hudH + 24) : 128, bottom = narrow ? 150 : 104;
   const ah = H - top - bottom;
   CX = W / 2; CY = top + ah / 2;
-  SCALE = Math.min((W * 0.96) / 0.9, ah / 0.84);
+  SCALE = Math.min((W * 0.96) / 0.9, ah / 0.84) * (LEVELS[level] ? LEVELS[level].size : 1);
   for (const nd of nodes) { nd.x = CX + nd.nx * SCALE; nd.y = CY + nd.ny * SCALE; }
   for (const e of edges) { const A = nodes[e.a], B = nodes[e.b]; e.len = Math.hypot(B.x - A.x, B.y - A.y); }
   fromPump = dijkstra(0);
@@ -330,11 +348,13 @@ let wordsOn = new Set();
 const sim = {
   ldlRate: 0.6, passive: 1, ldlAcc: 0, stick: 0.32, cardEvery: 999, cardTimer: 0, cardDur: 4.2,
   statin: 0, exercise: 0, diet: 0, cosmo: 0, pendingRef: null, pendingCall: null, strikeT: 99,
+  silentChance: 0, scan: 0, scanCd: 0, readout: 0, polyT: 999, workout: null, workoutCd: 0,
 };
 const run = {
   mission: null, mIndex: 0, plan: PLANS[0], timeLeft: 0, cleared: 0, cancelled: 0, missed: 0,
   coins: 0, congSum: 0, congN: 0, peak: 0, stentUsed: false, referralUsed: false, profile: null, alarmT: 0,
   callsLeft: 0, calls: 0, cuisines: new Set(), dishes: 0, cosmoDone: false, strikes: 0,
+  scans: 0, workouts: 0, polyCleared: 0,
 };
 
 function slowAt(e, t) {
@@ -349,13 +369,17 @@ function clotPos(e, c) {
   const A = nodes[e.a], B = nodes[e.b];
   return { x: A.x + (B.x - A.x) * c.t, y: A.y + (B.y - A.y) * c.t };
 }
-function deposit(e, t, amount = 0.2) {
-  if (e.type !== 'artery') return; // plaque builds in arteries, not veins
+function deposit(e, t, amount = 0.2, opts = {}) {
+  if (e.type !== 'artery') return null; // plaque builds in arteries, not veins
   t = clamp(t, 0.15, 0.85);
   const c = e.clots.find((c) => Math.abs(c.t - t) * e.len < 26);
-  if (c) c.size = Math.min(1.25, c.size + amount);
-  else e.clots.push({ t, size: amount, id: ++clotId, targeted: false });
+  if (c) { c.size = Math.min(1.25, c.size + amount); return c; }
+  const silent = opts.silent !== undefined ? opts.silent : state === 'playing' && Math.random() < sim.silentChance;
+  const n = { t, size: amount, id: ++clotId, targeted: false, silent, revealed: false, ploidy: opts.ploidy || 0, polyT: 0 };
+  e.clots.push(n);
+  return n;
 }
+const hidden = (c) => c.silent && !c.revealed;
 function totalPlaque() { let s = 0; for (const e of edges) for (const c of e.clots) s += c.size; return s; }
 const CAPACITY = 9;
 const allClots = () => edges.flatMap((e) => e.clots.map((c) => ({ e, c })));
@@ -370,7 +394,7 @@ function spawnParticle(type, atNode = null) {
 }
 function populate() {
   particles = [];
-  const n = clamp(Math.round((W * H) / 4200), 140, 320);
+  const n = clamp(Math.round(edges.length * 6.5), 160, 520);
   for (let i = 0; i < n; i++) spawnParticle('rbc');
 }
 
@@ -415,6 +439,95 @@ function creditClear(x, y, label, coins) {
   floatText(x, y - 16, label, C.hdl);
 }
 
+function clearedCredit(c, x, y) {
+  if (c.ploidy) { if (state === 'playing') run.polyCleared++; creditClear(x, y, `${c.ploidy}n polyploid cleared +6`, 6); }
+  else creditClear(x, y, 'Cleared +3', 3);
+}
+
+/* ---------------- Magnetoresistance scanner ---------------- */
+function scan() {
+  if (state !== 'playing' || paused || sim.scanCd > 0) return;
+  sim.scanCd = SCAN_COOLDOWN; sim.scan = 0.001;
+  run.scans++;
+  useWord('Magnetoresistance');
+  sfx.scan();
+  if (run.scans === 1) toast('MR scan: halving an artery’s width raises its flow resistance about 16×', 'word');
+}
+function tickScan(dt) {
+  sim.scanCd = Math.max(0, sim.scanCd - dt);
+  sim.readout = Math.max(0, sim.readout - dt);
+  if (sim.scan <= 0) return;
+  sim.scan += dt / 1.1;
+  const R = sim.scan * SCALE * 0.8;
+  for (const { e, c } of allClots()) {
+    if (!hidden(c)) continue;
+    const p = clotPos(e, c);
+    if (Math.hypot(p.x - nodes[0].x, p.y - nodes[0].y) < R) { c.revealed = true; floatText(p.x, p.y - 16, 'Detected', '#c9b8ff', 13); }
+  }
+  if (sim.scan >= 1) { sim.scan = 0; sim.readout = 4; }
+}
+function resistanceOf(e) {
+  let s = 0; for (const c of e.clots) s += c.size;
+  const r = 1 - Math.min(0.8, s * 0.45); // fraction of original radius left
+  return 1 / r ** 4; // Poiseuille: resistance scales with 1/r^4
+}
+
+/* ---------------- Polyploid plaque ---------------- */
+function spawnPoly(e = null, t = 0.5) {
+  const pool = arteries().filter((x) => x.len > 50);
+  e = e || pick(pool.length ? pool : arteries());
+  const c = deposit(e, t, 0.3, { silent: false, ploidy: 2 });
+  if (!c) return;
+  if (!c.ploidy) { c.ploidy = 2; c.polyT = 0; }
+  const p = clotPos(e, c); floatText(p.x, p.y - 22, '2n', '#c9b8ff', 15);
+  if (!wordsOn.has('Polyploidy')) {
+    useWord('Polyploidy');
+    toast('Polyploid plaque: it doubles its chromosome sets. Clear it before 8n', 'word');
+  }
+}
+function tickPoly(dt) {
+  if (state !== 'playing') return;
+  const step = run.mission.polyStep;
+  const splits = [];
+  for (const { e, c } of allClots()) {
+    if (!c.ploidy || c.split) continue;
+    c.polyT += dt;
+    if (c.polyT < step) continue;
+    c.polyT = 0;
+    c.ploidy *= 2;
+    c.size = Math.min(1.25, c.size + 0.22);
+    const p = clotPos(e, c); floatText(p.x, p.y - 22, `${c.ploidy}n`, c.ploidy >= 8 ? '#ff8a98' : '#c9b8ff', 16);
+    sfx.poly();
+    if (c.ploidy >= 8) { c.split = true; splits.push({ e, c }); }
+  }
+  for (const { e, c } of splits) {
+    const opts = nodes[pick([e.a, e.b])].adj.map((l) => l.e).filter((x) => x.type === 'artery' && x !== e);
+    if (opts.length) spawnPoly(pick(opts), rand(0.3, 0.7));
+    else spawnPoly(e, c.t > 0.5 ? 0.25 : 0.75);
+    const p = clotPos(e, c); floatText(p.x, p.y + 26, 'Split!', '#ff8a98', 16);
+    shake = 0.25;
+  }
+}
+
+/* ---------------- Workouts: cardio and exercise ---------------- */
+function openWorkouts() {
+  if (state !== 'playing' || paused || sim.workoutCd > 0) return;
+  const m = $('#workout-menu');
+  m.hidden = !m.hidden;
+  if (!m.hidden) m.querySelector('button').focus();
+}
+function doWorkout(id) {
+  const w = WORKOUTS.find((x) => x.id === id);
+  $('#workout-menu').hidden = true;
+  if (!w || state !== 'playing' || sim.workoutCd > 0) return;
+  sim.workout = { id, left: w.dur };
+  sim.workoutCd = WORKOUT_COOLDOWN;
+  run.workouts++;
+  toast(`${w.name}: ${w.desc.toLowerCase()}`, 'good');
+  sfx.win();
+}
+const wk = (id) => sim.workout && sim.workout.id === id;
+
 function floatText(x, y, text, color, size = 15) { floats.push({ x, y, text, color, life: 1.3, size }); }
 
 /* ---------------- Insurance helpline: ambulance ---------------- */
@@ -444,7 +557,7 @@ function tickAmbulance(dt) {
     amb.timer -= dt;
     amb.tg.c.size = Math.max(0.05, amb.tg.c.size - dt * 4);
     if (amb.timer <= 0) {
-      if (amb.tg.e.clots.includes(amb.tg.c)) { removeClot(amb.tg.e, amb.tg.c); creditClear(amb.x, amb.y, 'Helpline cleared', 0); sfx.clear(); }
+      if (amb.tg.e.clots.includes(amb.tg.c)) { removeClot(amb.tg.e, amb.tg.c); if (amb.tg.c.ploidy && state === 'playing') run.polyCleared++; creditClear(amb.x, amb.y, 'Helpline cleared', 0); sfx.clear(); }
       ambNext();
     }
     return;
@@ -498,7 +611,8 @@ function tickStrikes(dt) {
   for (const s of strikes) {
     s.timer -= dt;
     if (s.timer <= 0) {
-      [0.3, 0.5, 0.7].forEach((t) => deposit(s.e, t, 0.3));
+      [0.3, 0.7].forEach((t) => deposit(s.e, t, 0.3));
+      if (Math.random() < 0.4) spawnPoly(s.e, 0.5); else deposit(s.e, 0.5, 0.3);
       const p = clotPos(s.e, { t: 0.5 });
       floatText(p.x, p.y - 26, 'Plaque attack', C.plaque, 17);
       shake = 0.4; sfx.surge();
@@ -554,6 +668,8 @@ const sfx = {
   word() { tone(1180, 0.1, 'sine', 0.06, 500); },
   win() { [523, 659, 784, 1046].forEach((f, i) => tone(f, 0.2, 'triangle', 0.1, 0, i * 0.11)); },
   fail() { [392, 311, 233].forEach((f, i) => tone(f, 0.35, 'sawtooth', 0.05, 0, i * 0.17)); },
+  scan() { tone(220, 0.9, 'sine', 0.06, 660); tone(330, 0.9, 'triangle', 0.03, 990, 0.05); },
+  poly() { tone(500, 0.08, 'square', 0.03, 250); tone(750, 0.08, 'square', 0.03, 375, 0.09); },
   stent() { [300, 600, 900].forEach((f, i) => tone(f, 0.16, 'sine', 0.1, 0, i * 0.08)); },
 };
 function setMuted(m) {
@@ -693,7 +809,8 @@ function toAttract() {
   if (level !== 2) buildGraph(2);
   for (const e of edges) e.clots = [];
   queue = []; strikes = []; amb = null;
-  Object.assign(sim, { ldlRate: 0.75, passive: 1, stick: 0.32, cardEvery: 999, statin: 0, exercise: 0, diet: 0, cosmo: 0, pendingRef: null, pendingCall: null, strikeT: 99 });
+  Object.assign(sim, { ldlRate: 0.75, passive: 1, stick: 0.32, cardEvery: 999, statin: 0, exercise: 0, diet: 0, cosmo: 0, pendingRef: null, pendingCall: null, strikeT: 99, silentChance: 0, scan: 0, scanCd: 0, readout: 0, polyT: 999, workout: null, workoutCd: 0 });
+  $('#workout-menu').hidden = true;
   makeTrucks(3);
 }
 
@@ -707,14 +824,17 @@ function startMission(i) {
     mission: m, mIndex: i, plan, timeLeft: m.time, cleared: 0, cancelled: 0, missed: 0, coins: 0,
     congSum: 0, congN: 0, peak: 0, stentUsed: false, referralUsed: false, profile: p, alarmT: 0,
     callsLeft: plan.calls, calls: 0, cuisines: new Set(), dishes: 0, cosmoDone: false, strikes: 0,
+    scans: 0, workouts: 0, polyCleared: 0,
   });
   Object.assign(sim, {
     ldlRate: cp.ldlRate * m.ldl, passive: cp.passive, ldlAcc: 0, stick: 0.32,
     cardEvery: m.cardEvery, cardTimer: 2.5, statin: 0, exercise: 0, diet: 0, cosmo: 0,
     pendingRef: null, pendingCall: null, strikeT: m.strikeEvery * 0.6,
+    silentChance: m.silent, scan: 0, scanCd: 0, readout: 0, polyT: m.polyEvery * 0.55, workout: null, workoutCd: 0,
   });
+  $('#workout-menu').hidden = true;
   queue = []; floats = []; strikes = []; amb = null;
-  for (let k = 0; k < cp.seed; k++) deposit(pick(arteries()), rand(0.2, 0.8), rand(0.3, 0.6));
+  for (let k = 0; k < cp.seed + m.seedExtra; k++) deposit(pick(arteries()), rand(0.2, 0.8), rand(0.3, 0.6), { silent: k % 3 === 2 });
   makeTrucks(cp.trucks);
   clearCards();
   SCREENS.forEach((s) => { $('#s-' + s).hidden = true; });
@@ -792,6 +912,9 @@ function endMission(win, reason) {
     <dt>Cravings cancelled</dt><dd>${run.cancelled} of ${run.cancelled + run.missed}</dd>
     <dt>World dishes eaten</dt><dd>${run.dishes} from ${run.cuisines.size} cuisine${run.cuisines.size === 1 ? '' : 's'}</dd>
     <dt>Helpline calls</dt><dd>${run.calls}</dd>
+    <dt>MR scans</dt><dd>${run.scans}</dd>
+    <dt>Polyploid plaque cleared</dt><dd>${run.polyCleared}</dd>
+    <dt>Workouts</dt><dd>${run.workouts}</dd>
     <dt>Average congestion</dt><dd>${Math.round(avg * 100)}%</dd>
     <dt>Peak congestion</dt><dd>${Math.round(run.peak * 100)}%</dd>`;
   $('#res-money').innerHTML = `
@@ -922,7 +1045,7 @@ function update(dt) {
   const playing = state === 'playing';
 
   // heartbeat: faster as congestion rises
-  const bpm = 60 + cong * 95;
+  const bpm = 60 + cong * 95 + (sim.workout ? 22 : 0);
   beat.phase += (dt * bpm) / 60; beat.since += dt;
   if (beat.phase >= 1) { beat.phase -= 1; beat.since = 0; if (playing) sfx.lub(); }
   beat.pulse = Math.exp(-beat.since * 9) + (beat.since > 0.16 ? 0.6 * Math.exp(-(beat.since - 0.16) * 9) : 0);
@@ -932,9 +1055,13 @@ function update(dt) {
   tickCall(dt);
   tickAmbulance(dt);
   tickStrikes(dt);
+  tickScan(dt);
+  tickPoly(dt);
+  sim.workoutCd = Math.max(0, sim.workoutCd - dt);
+  if (sim.workout) { sim.workout.left -= dt; if (sim.workout.left <= 0) sim.workout = null; }
 
   // LDL inflow
-  sim.ldlAcc += dt * sim.ldlRate * (sim.statin > 0 ? 0.35 : 1);
+  sim.ldlAcc += dt * sim.ldlRate * (sim.statin > 0 ? 0.35 : 1) * (wk('swim') ? 0.6 : 1);
   while (sim.ldlAcc >= 1) { sim.ldlAcc -= 1; spawnParticle('ldl'); }
 
   // particles
@@ -949,26 +1076,26 @@ function update(dt) {
       p.e = l.e;
       if (l.e.a === node) { p.dir = 1; p.t = 0; } else { p.dir = -1; p.t = 1; }
     }
-    if (p.type === 'ldl' && p.e.type === 'artery' && Math.random() < dt * sim.stick) { deposit(p.e, p.t); p.dead = true; }
+    if (p.type === 'ldl' && p.e.type === 'artery' && Math.random() < dt * sim.stick * (wk('cycle') ? 0.5 : wk('run') ? 0.75 : 1)) { deposit(p.e, p.t); p.dead = true; }
   }
   particles = particles.filter((p) => !p.dead);
 
   // passive HDL clearance
-  const passive = dt * 0.005 * sim.passive * (sim.exercise > 0 ? 4 : 1) * (sim.cosmo > 0 ? 3 : 1);
+  const passive = dt * 0.005 * sim.passive * (sim.exercise > 0 ? 4 : 1) * (sim.cosmo > 0 ? 3 : 1) * (wk('run') ? 3 : sim.workout ? 1.5 : 1);
   for (const e of edges) {
     for (const c of e.clots) c.size = c.targeted ? Math.max(0.06, c.size - passive) : c.size - passive;
     e.clots = e.clots.filter((c) => c.targeted || c.size > 0.04);
   }
 
   // HDL tow trucks
-  const tspeed = 300 * (sim.exercise > 0 ? 2 : 1) * (sim.cosmo > 0 ? 1.5 : 1);
+  const tspeed = 300 * (sim.exercise > 0 ? 2 : 1) * (sim.cosmo > 0 ? 1.5 : 1) * (wk('cycle') ? 1.6 : 1);
   trucks.forEach((t, idx) => {
     if (t.state === 'idle') {
       t.ang += dt * 1.4;
       t.x = nodes[0].x + Math.cos(t.ang + idx) * 26; t.y = nodes[0].y + Math.sin(t.ang + idx) * 26;
       if (queue.length) nextFromQueue(t);
       else if (state === 'attract') {
-        const all = allClots().filter((x) => !x.c.targeted && x.c.size > 0.45);
+        const all = allClots().filter((x) => !x.c.targeted && !hidden(x.c) && x.c.size > 0.45);
         if (all.length) { const b = all.sort((a, b) => b.c.size - a.c.size)[0]; dispatch(t, b.e, b.c); }
       }
       return;
@@ -977,7 +1104,7 @@ function update(dt) {
       t.timer -= dt;
       if (t.clot) t.clot.size = Math.max(0.05, t.clot.size - dt * 3.5);
       if (t.timer <= 0) {
-        if (t.edge.clots.includes(t.clot)) { removeClot(t.edge, t.clot); creditClear(t.x, t.y, 'Cleared +3', 3); sfx.clear(); }
+        if (t.edge.clots.includes(t.clot)) { removeClot(t.edge, t.clot); clearedCredit(t.clot, t.x, t.y); sfx.clear(); }
         t.clot = null; t.state = 'back'; t.path = t.path.slice().reverse(); t.i = 1;
       }
       return;
@@ -1002,6 +1129,8 @@ function update(dt) {
     // villain
     sim.strikeT -= dt;
     if (sim.strikeT <= 0) { villainStrike(); sim.strikeT = m.strikeEvery * rand(0.8, 1.2); }
+    sim.polyT -= dt;
+    if (sim.polyT <= 0) { spawnPoly(); sim.polyT = m.polyEvery * rand(0.8, 1.2); }
     tauntTimer -= dt;
     if (tauntTimer <= 0 && $('#taunt').classList.contains('show')) $('#taunt').classList.remove('show');
 
@@ -1043,6 +1172,11 @@ function missionProgress() {
   return (tp + Math.min(1, run.cleared / m.goal)) / 2;
 }
 
+function setBtn(b, text, key, disabled) {
+  if (b.dataset.t === text) return;
+  b.dataset.t = text; b.textContent = text; b.insertAdjacentHTML('beforeend', `<kbd>${key}</kbd>`);
+  b.disabled = disabled;
+}
 function updateHud(bpm) {
   const m = run.mission;
   const s = Math.ceil(run.timeLeft);
@@ -1067,6 +1201,11 @@ function updateHud(bpm) {
   else if (!run.cosmoDone) fx.push(`<span class="effect pending">World kitchen: ${run.cuisines.size} of ${COSMO_GOAL} cuisines</span>`);
   if (run.plan.stent) fx.push(`<span class="effect">${run.stentUsed ? 'Stent used' : 'Stent ready'}</span>`);
   if (strikes.length) fx.push('<span class="effect danger">Plaque attack incoming</span>');
+  if (sim.workout) { const w = WORKOUTS.find((x) => x.id === sim.workout.id); fx.push(`<span class="effect work">${w.em} ${w.name} ${Math.ceil(sim.workout.left)}s</span>`); }
+  const hiddenN = allClots().filter((x) => hidden(x.c)).length;
+  if (hiddenN) fx.push(`<span class="effect silent">${hiddenN} silent plaque undetected</span>`);
+  setBtn($('#btn-scan'), sim.scanCd > 0 ? `MR scan ${Math.ceil(sim.scanCd)}s` : 'MR scan', 'M', sim.scanCd > 0);
+  setBtn($('#btn-workout'), sim.workoutCd > 0 ? `Workout ${Math.ceil(sim.workoutCd)}s` : 'Workout', 'E', sim.workoutCd > 0);
   const html = fx.join('');
   const el = $('#effects'); if (el.innerHTML !== html) el.innerHTML = html;
 }
@@ -1099,10 +1238,24 @@ function render() {
   }
 
   // plaque
+  // magnetoresistance scan sweep
+  if (sim.scan > 0) {
+    const R = sim.scan * SCALE * 0.8, h0 = nodes[0];
+    for (let k = 0; k < 3; k++) {
+      ctx.strokeStyle = `rgba(201,184,255,${(0.55 - k * 0.15) * (1 - sim.scan * 0.5)})`;
+      ctx.lineWidth = 3 - k;
+      ctx.beginPath(); ctx.arc(h0.x, h0.y, Math.max(1, R - k * 16), 0, Math.PI * 2); ctx.stroke();
+    }
+  }
   for (const e of edges) {
     for (const c of e.clots) {
       const p = clotPos(e, c); const s = Math.min(c.size, 1.25);
       const r = 5 + s * 13;
+      if (hidden(c)) {
+        ctx.fillStyle = 'rgba(245,197,66,.1)';
+        ctx.beginPath(); ctx.arc(p.x, p.y, r * 0.9, 0, Math.PI * 2); ctx.fill();
+        continue;
+      }
       const g = ctx.createRadialGradient(p.x, p.y, 0, p.x, p.y, r * 1.8);
       g.addColorStop(0, 'rgba(245,197,66,.95)'); g.addColorStop(0.5, 'rgba(245,197,66,.55)'); g.addColorStop(1, 'rgba(245,197,66,0)');
       ctx.fillStyle = g; ctx.beginPath(); ctx.arc(p.x, p.y, r * 1.8, 0, Math.PI * 2); ctx.fill();
@@ -1114,7 +1267,37 @@ function render() {
         ctx.strokeStyle = `rgba(232,35,63,${0.4 + 0.5 * beat.pulse})`; ctx.lineWidth = 2;
         ctx.beginPath(); ctx.arc(p.x, p.y, r + 6, 0, Math.PI * 2); ctx.stroke();
       }
+      if (c.ploidy) {
+        const col = c.ploidy >= 8 ? '#ff8a98' : c.ploidy >= 4 ? C.plaque : '#c9b8ff';
+        ctx.strokeStyle = col; ctx.lineWidth = 1.5;
+        ctx.beginPath(); ctx.arc(p.x, p.y, r + 4 + 2 * Math.sin(time * 6), 0, Math.PI * 2); ctx.stroke();
+        const label = `${c.ploidy}n`;
+        ctx.font = '800 11px "Bricolage Grotesque", sans-serif'; ctx.textAlign = 'center';
+        const bw = ctx.measureText(label).width + 10;
+        ctx.fillStyle = '#1d060e'; ctx.beginPath(); ctx.roundRect(p.x - bw / 2, p.y - r - 22, bw, 15, 7); ctx.fill();
+        ctx.strokeStyle = col; ctx.stroke();
+        ctx.fillStyle = col; ctx.fillText(label, p.x, p.y - r - 11);
+        if (!c.split) { // progress to next doubling
+          ctx.strokeStyle = col; ctx.lineWidth = 2.5;
+          ctx.beginPath(); ctx.arc(p.x, p.y, r + 9, -Math.PI / 2, -Math.PI / 2 + (c.polyT / run.mission.polyStep) * Math.PI * 2); ctx.stroke();
+        }
+      }
     }
+  }
+  // resistance readout after a scan
+  if (sim.readout > 0 || sim.scan > 0) {
+    const list = edges.filter((e) => e.type === 'artery' && e.clots.length).map((e) => ({ e, R: resistanceOf(e) })).sort((a, b) => b.R - a.R).slice(0, 8);
+    ctx.font = '700 11px "Bricolage Grotesque", sans-serif'; ctx.textAlign = 'center';
+    ctx.globalAlpha = Math.min(1, sim.readout > 0 ? sim.readout : 1);
+    for (const { e, R } of list) {
+      const A = nodes[e.a], B = nodes[e.b], x = (A.x + B.x) / 2, y = (A.y + B.y) / 2;
+      const txt = `R ×${R < 10 ? R.toFixed(1) : Math.round(R)}`;
+      const bw = ctx.measureText(txt).width + 10;
+      ctx.fillStyle = 'rgba(29,6,14,.85)'; ctx.beginPath(); ctx.roundRect(x - bw / 2, y + 10, bw, 16, 4); ctx.fill();
+      ctx.fillStyle = R > 6 ? '#ff8a98' : R > 2.5 ? C.plaque : '#c9b8ff';
+      ctx.fillText(txt, x, y + 22);
+    }
+    ctx.globalAlpha = 1;
   }
 
   // blood traffic: red in arteries, blue in veins
@@ -1198,6 +1381,7 @@ canvas.addEventListener('pointerdown', (ev) => {
   const x = ev.clientX, y = ev.clientY;
   let best = null, bd = ev.pointerType === 'touch' ? 46 : 36;
   for (const { e, c } of allClots()) {
+    if (hidden(c)) continue;
     const p = clotPos(e, c); const d = Math.hypot(p.x - x, p.y - y) - c.size * 8;
     if (d < bd) { bd = d; best = { e, c }; }
   }
@@ -1245,6 +1429,10 @@ $('#btn-launch').addEventListener('click', () => startMission(selMission));
 $('#btn-retry').addEventListener('click', () => { selMission = run.mIndex; go('board'); startMission(run.mIndex); });
 $('#btn-referral').addEventListener('click', openReferral);
 $('#btn-helpline').addEventListener('click', callHelpline);
+$('#btn-scan').addEventListener('click', scan);
+$('#btn-workout').addEventListener('click', openWorkouts);
+$('#workout-menu').innerHTML = WORKOUTS.map((w, i) => `<button type="button" class="wk" data-wk="${w.id}"><span class="em" aria-hidden="true">${w.em}</span><span class="wn">${w.name} <kbd>${i + 1}</kbd></span><span class="wd">${w.desc}</span></button>`).join('');
+$('#workout-menu').addEventListener('click', (ev) => { const b = ev.target.closest('[data-wk]'); if (b) doWorkout(b.dataset.wk); });
 $('#btn-pause').addEventListener('click', togglePause);
 function togglePause() {
   if (state !== 'playing' || !$('#m-referral').hidden || !$('#m-tutorial').hidden) return;
@@ -1255,6 +1443,7 @@ function togglePause() {
 
 document.addEventListener('keydown', (ev) => {
   if (ev.target.matches('input')) return;
+  if (ev.key === 'Escape' && !$('#workout-menu').hidden) { $('#workout-menu').hidden = true; return; }
   const openM = $$('.modal').find((m) => !m.hidden);
   if (ev.key === 'Escape' && openM) { closeAnyModal(openM); return; }
   if (state !== 'playing' || openM) return;
@@ -1263,6 +1452,9 @@ document.addEventListener('keydown', (ev) => {
   else if (k === 'a') { const c = cards.find((c) => c.kind === 'dish'); if (c) acceptDish(c.id); }
   else if (k === 'r') openReferral();
   else if (k === 'h') callHelpline();
+  else if (k === 'm') scan();
+  else if (k === 'e') openWorkouts();
+  else if (['1', '2', '3'].includes(k) && !$('#workout-menu').hidden) doWorkout(WORKOUTS[Number(k) - 1].id);
   else if (k === 'p' || ev.key === 'Escape') togglePause();
 });
 
