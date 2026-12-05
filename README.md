@@ -2,6 +2,8 @@
 
 Your bloodstream is a city. Hypercholesterolemia is rush hour that never ends.
 
+![Artery City gameplay](docs/screenshot-play.png)
+
 A browser game where LDL "fat cars" park in your arteries and jam the roads. Dispatch HDL tow trucks, cancel cravings, call in specialists and keep the heart of the city beating.
 
 ## Run it
