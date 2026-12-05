@@ -438,3 +438,18 @@ kbd {
 @media (max-width: 760px) {
   #workout-menu { left: .6rem; right: .6rem; width: auto; top: auto; bottom: 5rem; }
 }
+
+/* ---- Play with us QR card on the title screen ---- */
+.playwithus {
+  position: absolute; right: clamp(1.25rem, 4vw, 4rem); bottom: clamp(1.25rem, 5vh, 3.5rem);
+  width: 236px; padding: 1.1rem 1.1rem 1rem; text-align: center;
+  background: linear-gradient(180deg, rgba(90, 31, 58, .95), rgba(42, 10, 20, .97));
+  border: 1.5px solid rgba(143, 227, 214, .5); border-radius: var(--r-m);
+  box-shadow: 0 24px 60px rgba(0, 0, 0, .5);
+}
+.playwithus h2 { font-size: 1.6rem; color: var(--hdl); }
+.playwithus p { font-size: .86rem; color: var(--plasma-dim); margin: .35rem 0 .8rem; line-height: 1.35; }
+.playwithus img { display: block; margin: 0 auto; width: 180px; height: 180px; border-radius: 10px; background: #fff; padding: 8px; }
+.pw-url { display: block; margin-top: .6rem; font-size: .78rem; font-weight: 600; color: var(--plasma); overflow-wrap: anywhere; }
+.title-screen { position: fixed; }
+@media (max-width: 900px), (max-height: 560px) { .playwithus { display: none; } }
